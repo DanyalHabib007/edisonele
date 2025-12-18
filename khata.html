@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Ledger (Khatabook Clone)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* Custom scrollbar for better UI */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 h-screen overflow-hidden flex flex-col font-sans">
+
+    <header class="bg-blue-700 text-white p-4 shadow-md z-10 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <i class="ph ph-notebook text-3xl"></i>
+            <h1 class="text-xl font-bold tracking-wide">My Ledger Book</h1>
+        </div>
+        <button onclick="clearAllData()" class="text-xs bg-blue-800 hover:bg-blue-900 px-3 py-1 rounded text-blue-200 transition">
+            Reset Demo
+        </button>
+    </header>
+
+    <main class="flex flex-1 overflow-hidden">
+        
+        <aside class="w-full md:w-1/3 lg:w-1/4 bg-white border-r flex flex-col z-0">
+            <div class="p-4 border-b bg-gray-50">
+                <button onclick="openModal('customerModal')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg shadow-sm flex items-center justify-center gap-2 transition">
+                    <i class="ph ph-user-plus text-xl"></i> Add Customer
+                </button>
+                
+                <div class="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-lg flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Net Balance</span>
+                    <span id="globalNetBalance" class="font-bold text-lg text-gray-800">₹0</span>
+                </div>
+            </div>
+
+            <div id="customerList" class="flex-1 overflow-y-auto">
+                </div>
+        </aside>
+
+        <section id="transactionSection" class="hidden md:flex flex-1 flex-col bg-gray-50 relative">
+            
+            <div id="emptyState" class="flex flex-col items-center justify-center h-full text-gray-400">
+                <i class="ph ph-users text-6xl mb-4"></i>
+                <p class="text-lg">Select a customer to view transactions</p>
+            </div>
+
+            <div id="activeCustomerView" class="hidden flex-col h-full">
+                <div class="bg-white p-4 shadow-sm border-b flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg" id="headerInitials">A</div>
+                        <div>
+                            <h2 class="font-bold text-xl" id="headerName">Customer Name</h2>
+                            <p class="text-xs text-gray-500" id="headerPhone">+91 0000000000</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-gray-500 uppercase">Net Balance</p>
+                        <p class="font-bold text-xl" id="headerBalance">₹0</p>
+                    </div>
+                </div>
+
+                <div id="transactionsList" class="flex-1 overflow-y-auto p-4 space-y-3">
+                    </div>
+
+                <div class="bg-white p-4 border-t flex gap-4">
+                    <button onclick="openTransactionModal('GAVE')" class="flex-1 bg-red-100 text-red-700 hover:bg-red-200 py-3 rounded-lg font-bold flex flex-col items-center justify-center border border-red-200 transition">
+                        <span class="text-xs uppercase">You Gave</span>
+                        <span class="text-lg">₹ <i class="ph ph-arrow-up-right"></i></span>
+                    </button>
+                    <button onclick="openTransactionModal('GOT')" class="flex-1 bg-green-100 text-green-700 hover:bg-green-200 py-3 rounded-lg font-bold flex flex-col items-center justify-center border border-green-200 transition">
+                        <span class="text-xs uppercase">You Got</span>
+                        <span class="text-lg">₹ <i class="ph ph-arrow-down-left"></i></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+            <h3 class="text-lg font-bold mb-4">Add New Customer</h3>
+            <input type="text" id="newCustName" placeholder="Customer Name" class="w-full border p-2 rounded mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="newCustPhone" placeholder="Phone Number (Optional)" class="w-full border p-2 rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('customerModal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                <button onclick="addCustomer()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transactionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+            <h3 class="text-lg font-bold mb-2" id="txModalTitle">Add Entry</h3>
+            <div class="text-sm text-gray-500 mb-4" id="txModalType"></div>
+            
+            <input type="number" id="txAmount" placeholder="Amount (₹)" class="w-full border p-2 rounded mb-3 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="txDetails" placeholder="Details (e.g. Bill No, Item name)" class="w-full border p-2 rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="date" id="txDate" class="w-full border p-2 rounded mb-4 text-gray-600">
+            
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('transactionModal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                <button onclick="saveTransaction()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let customers = JSON.parse(localStorage.getItem('ledger_customers')) || [];
+        let transactions = JSON.parse(localStorage.getItem('ledger_transactions')) || [];
+        let activeCustomerId = null;
+        let activeTxType = null; // 'GAVE' or 'GOT'
+
+        // --- Core Functions ---
+
+        function init() {
+            renderCustomerList();
+            updateGlobalBalance();
+            // Set today's date in modal
+            document.getElementById('txDate').valueAsDate = new Date();
+        }
+
+        function saveToLocal() {
+            localStorage.setItem('ledger_customers', JSON.stringify(customers));
+            localStorage.setItem('ledger_transactions', JSON.stringify(transactions));
+            updateGlobalBalance();
+        }
+
+        // --- Customer Logic ---
+
+        function addCustomer() {
+            const name = document.getElementById('newCustName').value;
+            const phone = document.getElementById('newCustPhone').value;
+            
+            if(!name) return alert("Name is required");
+
+            const newCust = {
+                id: Date.now(),
+                name: name,
+                phone: phone,
+                initials: name.substring(0,2).toUpperCase()
+            };
+
+            customers.unshift(newCust); // Add to top
+            saveToLocal();
+            renderCustomerList();
+            closeModal('customerModal');
+            
+            // Reset Form
+            document.getElementById('newCustName').value = '';
+            document.getElementById('newCustPhone').value = '';
+            
+            // Auto select new customer
+            selectCustomer(newCust.id);
+        }
+
+        function renderCustomerList() {
+            const listEl = document.getElementById('customerList');
+            listEl.innerHTML = '';
+
+            customers.forEach(cust => {
+                const bal = getCustomerBalance(cust.id);
+                const balClass = bal > 0 ? 'text-green-600' : (bal < 0 ? 'text-red-600' : 'text-gray-500');
+                const balText = bal === 0 ? 'Settled' : (bal > 0 ? `You will get ₹${bal}` : `You will give ₹${Math.abs(bal)}`);
+                const isActive = cust.id === activeCustomerId ? 'bg-blue-50 border-l-4 border-blue-600' : 'hover:bg-gray-50 border-l-4 border-transparent';
+
+                const html = `
+                    <div onclick="selectCustomer(${cust.id})" class="p-4 border-b cursor-pointer transition ${isActive}">
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-600 text-sm">
+                                    ${cust.initials}
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">${cust.name}</h4>
+                                    <p class="text-xs text-gray-400">Added recently</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-sm ${balClass}">${bal === 0 ? '' : '₹'}${Math.abs(bal)}</p>
+                                <p class="text-xs text-gray-500">${balText}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                listEl.innerHTML += html;
+            });
+        }
+
+        function selectCustomer(id) {
+            activeCustomerId = id;
+            
+            // Toggle UI on mobile
+            const section = document.getElementById('transactionSection');
+            section.classList.remove('hidden');
+            section.classList.add('flex', 'absolute', 'inset-0', 'z-20', 'md:static', 'md:z-auto');
+
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('activeCustomerView').classList.remove('hidden');
+            document.getElementById('activeCustomerView').classList.add('flex');
+
+            const cust = customers.find(c => c.id === id);
+            
+            // Update Header
+            document.getElementById('headerName').innerText = cust.name;
+            document.getElementById('headerPhone').innerText = cust.phone || 'No Phone';
+            document.getElementById('headerInitials').innerText = cust.initials;
+
+            renderTransactions(id);
+            renderCustomerList(); // Re-render to highlight active
+            
+            // Add back button for mobile
+            if(window.innerWidth < 768) {
+               // Logic to show back button could be added here
+            }
+        }
+
+        // --- Transaction Logic ---
+
+        function getCustomerBalance(custId) {
+            const custTx = transactions.filter(t => t.custId === custId);
+            // If type is GAVE, I gave money (Credit), balance becomes negative for me (or owed to me depending on perspective).
+            // Khatabook Logic: 
+            // You Gave -> You lend money -> Balance increases (Positive/Green) - You will get
+            // You Got -> You received money -> Balance decreases (Negative/Red) - You will give
+            
+            let balance = 0;
+            custTx.forEach(t => {
+                if(t.type === 'GAVE') balance += parseFloat(t.amount);
+                else balance -= parseFloat(t.amount);
+            });
+            return balance;
+        }
+
+        function renderTransactions(custId) {
+            const list = document.getElementById('transactionsList');
+            const custTx = transactions.filter(t => t.custId === custId).sort((a,b) => new Date(b.date) - new Date(a.date));
+            const balance = getCustomerBalance(custId);
+
+            // Update Header Balance
+            const headerBal = document.getElementById('headerBalance');
+            headerBal.innerText = `₹${Math.abs(balance)}`;
+            headerBal.className = `font-bold text-xl ${balance >= 0 ? 'text-green-600' : 'text-red-600'}`;
+
+            list.innerHTML = '';
+            
+            if(custTx.length === 0) {
+                list.innerHTML = `<div class="text-center text-gray-400 mt-10">No transactions yet</div>`;
+                return;
+            }
+
+            custTx.forEach(t => {
+                // Formatting Date
+                const d = new Date(t.date);
+                const dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+                const isGave = t.type === 'GAVE';
+                
+                // Card Alignment: GAVE (Left/Red), GOT (Right/Green) - *Standard Logic inverted for specific ledger style*
+                // Usually: "You Gave" (Debit/Red) & "You Got" (Credit/Green) visual blocks
+                
+                const html = `
+                    <div class="flex flex-col gap-1 w-full">
+                         <div class="text-xs text-gray-400 text-center mb-1 bg-gray-100 rounded-full w-fit mx-auto px-2">${dateStr}</div>
+                         <div class="flex justify-between bg-white p-3 rounded border shadow-sm border-l-4 ${isGave ? 'border-l-red-500' : 'border-l-green-500'}">
+                            <div>
+                                <p class="font-bold text-gray-800">₹${t.amount}</p>
+                                <p class="text-xs text-gray-500">${t.details || 'Balance Update'}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-bold px-2 py-1 rounded ${isGave ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}">
+                                    ${isGave ? 'YOU GAVE' : 'YOU GOT'}
+                                </span>
+                            </div>
+                         </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+        }
+
+        function saveTransaction() {
+            const amount = document.getElementById('txAmount').value;
+            const details = document.getElementById('txDetails').value;
+            const date = document.getElementById('txDate').value;
+
+            if(!amount || !activeCustomerId) return;
+
+            const newTx = {
+                id: Date.now(),
+                custId: activeCustomerId,
+                amount: parseFloat(amount),
+                details: details,
+                date: date || new Date().toISOString(),
+                type: activeTxType
+            };
+
+            transactions.push(newTx);
+            saveToLocal();
+            closeModal('transactionModal');
+            selectCustomer(activeCustomerId); // Refresh view
+            
+            // clear inputs
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txDetails').value = '';
+        }
+
+        // --- Utility / Modal Functions ---
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openTransactionModal(type) {
+            activeTxType = type;
+            const title = type === 'GAVE' ? 'You Gave ₹ (Red)' : 'You Got ₹ (Green)';
+            const colorClass = type === 'GAVE' ? 'text-red-600' : 'text-green-600';
+            
+            document.getElementById('txModalTitle').innerText = type === 'GAVE' ? 'Entry: You Gave' : 'Entry: You Got';
+            document.getElementById('txModalTitle').className = `text-lg font-bold mb-1 ${colorClass}`;
+            document.getElementById('txModalType').innerText = type === 'GAVE' 
+                ? `You represent that you LENT money to this customer.` 
+                : `You represent that you RECEIVED money from this customer.`;
+            
+            openModal('transactionModal');
+        }
+
+        function updateGlobalBalance() {
+            let total = 0;
+            transactions.forEach(t => {
+                if(t.type === 'GAVE') total += parseFloat(t.amount);
+                else total -= parseFloat(t.amount);
+            });
+            const el = document.getElementById('globalNetBalance');
+            el.innerText = `₹${total}`;
+            el.className = `font-bold text-lg ${total >= 0 ? 'text-green-600' : 'text-red-600'}`;
+        }
+
+        function clearAllData() {
+            if(confirm("Are you sure? This will wipe all data.")) {
+                localStorage.removeItem('ledger_customers');
+                localStorage.removeItem('ledger_transactions');
+                location.reload();
+            }
+        }
+
+        // Initialize App
+        init();
+
+    </script>
+</body>
+</html>
